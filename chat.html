@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat de Salud</title>
+  <link rel="stylesheet" href="estilo.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+</head>
+<body class="page-chat">
+
+  <header>
+    <div class="logo">
+      <a href="index.html" class="logo-link">
+        <i class="fa-solid fa-hospital"></i><span class="name">Cuidarte+</span>
+      </a>
+      <nav>
+        <ul>
+          <li><a href="index.html">Inicio</a></li>
+          <li><a href="index.html#centros">Centros Cercanos</a></li>
+          <li><a href="index.html#calendario">Calendario</a></li>
+          <li><a href="servicios.html">Servicios</a></li>
+          <li><a href="we.html">Sobre Nosotros</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="chat">
+      <h2>Asistente Virtual de Salud</h2>
+      <div id="chat-box"></div>
+      <div class="chat-input">
+        <input type="text" id="mensaje" placeholder="Escribe tu consulta...">
+        <button onclick="enviar()">Enviar</button>
+        <button onclick="reiniciar()">Reiniciar</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-container">
+      <div class="footer-logo">
+        <a href="index.html" class="logo-link">
+          <i class="fa-solid fa-hospital"></i>Cuidarte+
+        </a>
+      </div>
+
+      <nav class="footer-nav">
+      <a href="index.html">Inicio</a>
+      <a href="index.html#centros">Centros</a>
+      <a href="index.html#calendario">Calendario</a>
+      <a href="servicios.html">Servicios</a>
+      <a href="we.html">Sobre Nosotros</a>
+    </nav>
+      <div class="footer-social">
+        <a href="#"><i class="fab fa-facebook-f"></i></a>
+        <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+        <a href="#"><i class="fab fa-instagram"></i></a>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2025 Cuidarte+. Todos los derechos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const input = document.getElementById("mensaje");
+    const chatBox = document.getElementById("chat-box");
+
+    // Mostrar saludo inicial al cargar la página
+    window.onload = () => {
+      reiniciar();
+    };
+
+    // Detectar Enter en el input
+    input.addEventListener("keypress", function(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        enviar();
+      }
+    });
+
+    async function enviar() {
+      const mensaje = input.value.trim();
+      if (!mensaje) return;
+
+      // Mostrar mensaje del usuario
+      chatBox.innerHTML += `<p><b>Tú:</b> ${mensaje}</p>`;
+      input.value = "";
+
+      try {
+        // Llamar al backend
+        const res = await fetch("http://localhost:3000/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mensaje })
+        });
+
+        const data = await res.json();
+        chatBox.innerHTML += `<p><b>AsistenteAI:</b> ${data.respuesta}</p>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch (err) {
+        chatBox.innerHTML += `<p><b>AsistenteAI:</b> ⚠️ Error al conectar con el servidor</p>`;
+      }
+    }
+
+    function reiniciar() {
+      chatBox.innerHTML = "<p><b>AsistenteAI:</b> 👋 Hola, soy tu asistente de salud. ¿En qué puedo ayudarte?</p>";
+    }
+  </script>
+
+</body>
+</html>
+
+
+

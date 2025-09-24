@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+    <title>Salud</title>
+    
+</head>
+<body>
+    <header>
+        <div class="logo">
+ <a href="/" class="logo-link">
+        <i class="fa-solid fa-hospital"></i>
+        <span class="name">Cuidarte+</span>
+      </a>
+      
+      <nav>
+ <ul>
+      <li><a href="index.html">Inicio</a></li>
+      <li><a href="index.html#centros">Centros Cercanos</a></li>
+      <li><a href="index.html#calendario">Calendario</a></li>
+      <li><a href="servicios.html">Servicios</a></li>
+      <li><a href="we.html">Sobre Nosotros</a></li>
+    </ul>
+      </nav>
+</div>
+    </header>
+    <main>
+<section class="hero">
+    <h1>Bienvenido a Cuidarte+</h1>
+    <p>Tu asistente virtual de salud con inteligencia artificial</p>
+    <button onclick="window.location.href='chat.html'">Iniciar chat</button>
+  </section>
+ <section class="features">
+  <h2>Nuestras Funcionalidades</h2>
+  <div class="cards">
+    <div class="card">
+      <i class="fas fa-stethoscope"></i>
+      <h3>Preclasificación</h3>
+      <p>Describe tus síntomas y recibe una orientación inicial.</p>
+    </div>
+    <div class="card">
+      <i class="fas fa-map-marker-alt"></i>
+      <h3>Centros Cercanos</h3>
+      <p>Encuentra la unidad de salud más cercana a tu ubicación.</p>
+    </div>
+    <div class="card">
+      <i class="fas fa-calendar-alt"></i>
+      <h3>Calendario</h3>
+      <p>Consulta jornadas y ferias de salud programadas.</p>
+    </div>
+    <div class="card">
+      <i class="fas fa-robot"></i>
+      <h3>Chatbot</h3>
+      <p>Habla con nuestro asistente virtual de salud.</p>
+    </div>
+  </div>
+</section>
+<section class="calendario" id="calendario">
+  <h2>Próximas Jornadas de Salud</h2>
+  <p>Mantente informado sobre las actividades más importantes en tu comunidad.</p>
+  
+  <div class="eventos">
+    <div class="evento">
+      <h3>Jornada de Vacunación</h3>
+      <p><i class="fas fa-calendar-day"></i> 15 de Octubre</p>
+      <p><i class="fas fa-map-marker-alt"></i> Centro de Salud Norte</p>
+    </div>
+
+    <div class="evento">
+      <h3>Feria de Salud</h3>
+      <p><i class="fas fa-calendar-day"></i> 20 de Octubre</p>
+      <p><i class="fas fa-map-marker-alt"></i> Hospital Municipal</p>
+    </div>
+
+    <div class="evento">
+      <h3>Clínica Móvil</h3>
+      <p><i class="fas fa-calendar-day"></i> 25 de Octubre</p>
+      <p><i class="fas fa-map-marker-alt"></i> Barrio San José</p>
+    </div>
+  </div>
+</section>
+<section class="mapa" id="centros">
+  <h2>Encuentra tu Centro de Salud</h2>
+  <p>Ubica en el mapa la unidad de salud más cercana a ti.</p>
+  <div id="map"></div>
+</section>
+
+<script src="https://maps.googleapis.com/maps/api/js?key="></script>
+<script>
+  // Función para calcular distancia (Haversine)
+  function calcularDistancia(lat1, lon1, lat2, lon2) {
+    const R = 6371; // Radio de la Tierra en km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c; // distancia en km
+  }
+
+  async function initMap() {
+    try {
+      // 1. Obtener ubicación del usuario
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const userLat = pos.coords.latitude;
+        const userLng = pos.coords.longitude;
+
+        // 2. Obtener centros desde el backend
+        const response = await fetch("http://localhost:3000/centros_salud");
+        let centros = await response.json();
+
+        // 3. Filtrar solo los que estén a 50 km
+        centros = centros.filter(c => {
+          const dist = calcularDistancia(userLat, userLng, c.lat, c.lng);
+          c.distancia = dist; // guardar la distancia
+          return dist <= 50;
+        });
+
+        // 4. Inicializar mapa centrado en el usuario
+        const map = new google.maps.Map(document.getElementById("map"), {
+          zoom: 11,
+          center: { lat: userLat, lng: userLng }
+        });
+
+        // 5. Marcador del usuario
+        new google.maps.Marker({
+          position: { lat: userLat, lng: userLng },
+          map,
+          title: "Tu ubicación",
+          icon: "http://maps.google.com/mapfiles/ms/icons/blue-dot.png"
+        });
+
+        // 6. Agregar centros filtrados
+        centros.forEach(c => {
+          const marker = new google.maps.Marker({
+            position: { lat: c.lat, lng: c.lng },
+            map,
+            title: `${c.nombre} (${c.distancia.toFixed(1)} km)`
+          });
+
+          const infoWindow = new google.maps.InfoWindow({
+            content: `<h4>${c.nombre}</h4>
+                      <p>${c.direccion}</p>
+                      <p>Distancia: ${c.distancia.toFixed(1)} km</p>`
+          });
+
+          marker.addListener("click", () => {
+            infoWindow.open(map, marker);
+          });
+        });
+
+      }, (error) => {
+        alert("No se pudo obtener tu ubicación. Activa el GPS.");
+      });
+    } catch (error) {
+      console.error("Error cargando el mapa:", error);
+    }
+  }
+
+  window.onload = initMap;
+</script>
+
+
+
+    </main>
+    <footer>
+<footer>
+  <div class="footer-container">
+    <div class="footer-logo">
+     <a href="/" class="logo-link">
+        <i class="fa-solid fa-hospital"></i>
+        <span class="name">Cuidarte+</span>
+      </a>
+    </div>
+
+    <nav class="footer-nav">
+      <a href="index.html">Inicio</a>
+      <a href="#centros">Centros</a>
+      <a href="#calendario">Calendario</a>
+      <a href="servicios.html">Servicios</a>
+      <a href="we.html">Sobre Nosotros</a>
+    </nav>
+
+    <div class="footer-social">
+  <a href="#"><i class="fab fa-facebook-f"></i></a>
+  <a href="#"><i class="fa-brands fa-x-twitter"></i></a>
+  <a href="#"><i class="fab fa-instagram"></i></a>
+</div>
+
+  </div>
+
+  <div class="footer-bottom">
+    <p>© 2025 Cuidarte+. Todos los derechos reservados.</p>
+  </div>
+</footer>
+
+
+    </footer>
+</body>
+</html>
